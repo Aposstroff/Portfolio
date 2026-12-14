@@ -34,10 +34,20 @@
   height: 100%;
 }
 
-.fallback { object-fit: contain; }
+.fallback {
+  display: grid;
+  place-items: center;
+  color: #b7efdc;
+  font: 700 clamp(5rem, 18vw, 11rem)/1 var(--display);
+  letter-spacing: -.12em;
+  opacity: .5;
+}
 .canvas { visibility: hidden; }
 .stage[data-rendered] .fallback { visibility: hidden; }
 .stage[data-rendered] .canvas { visibility: visible; }
+.compact { width: 100%; height: 100%; }
+.compact .stage { width: 100%; height: 100%; }
+.compact .fallback { font-size: clamp(2rem, 5vw, 4rem); }
 
 @media (max-width: 640px) {
   .stage { height: clamp(158px, 33dvh, 288px); }

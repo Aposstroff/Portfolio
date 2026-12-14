@@ -15,10 +15,12 @@ export const metadata: Metadata = {
 
 const navigation = [
   { ...sections.home, details: [] },
-  { ...sections.personal, details: portfolio.personalProjects.map(({ id }) => detailHref("projets", id)) },
-  { ...sections.training, details: portfolio.trainingProjects.map(({ id }) => detailHref("projets", id)) },
-  { ...sections.certifications, details: portfolio.certifications.map(({ id }) => detailHref("certifications", id)) },
-  { ...sections.maths, details: portfolio.maths.topics.map(({ id }) => detailHref("mathematiques", id)) },
+  { ...sections.projects, details: [...portfolio.personalProjects, ...portfolio.trainingProjects].map(({ id }) => detailHref("projets", id)) },
+  { ...sections.about, details: [] },
+  { ...sections.experience, details: [] },
+  { ...sections.certifications, details: [] },
+  { ...sections.maths, details: [] },
+  { ...sections.information, details: [] },
 ];
 
 export default function RootLayout({ children }: { children: ReactNode }) {

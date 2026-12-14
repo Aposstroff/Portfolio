@@ -12,21 +12,31 @@ export function SiteNavigation({ items }: { items: NavItem[] }) {
 
   return (
     <nav aria-label="Navigation principale">
-      {items.map(({ href, title, nav, details }) => {
-        const currentPage = pathname === normalize(href);
-        const currentSection = details.some((detail) => normalize(detail) === pathname);
-
-        return (
-          <Link
-            key={href}
-            href={href}
-            aria-label={title === nav ? undefined : `${nav} — ${title}`}
-            aria-current={currentPage ? "page" : currentSection ? "location" : undefined}
-          >
-            {nav}
-          </Link>
-        );
-      })}
+      <div className="nav-desktop">
+        {items.map(({ href, title, nav, details }) => {
+          const currentPage = pathname === normalize(href);
+          const currentSection = details.some((detail) => normalize(detail) === pathname);
+          return (
+            <Link key={href} href={href} aria-label={title === nav ? undefined : `${nav} — ${title}`} aria-current={currentPage ? "page" : currentSection ? "location" : undefined}>
+              {nav}
+            </Link>
+          );
+        })}
+      </div>
+      <details className="nav-mobile" key={pathname}>
+        <summary>Menu <span aria-hidden="true">☰</span></summary>
+        <div className="nav-mobile-links">
+          {items.map(({ href, title, nav, details }) => {
+            const currentPage = pathname === normalize(href);
+            const currentSection = details.some((detail) => normalize(detail) === pathname);
+            return (
+              <Link key={href} href={href} aria-label={title === nav ? undefined : `${nav} — ${title}`} aria-current={currentPage ? "page" : currentSection ? "location" : undefined}>
+                {title}
+              </Link>
+            );
+          })}
+        </div>
+      </details>
     </nav>
   );
 }

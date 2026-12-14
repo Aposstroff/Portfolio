@@ -1,17 +1,14 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import front from "../public/images/avatar-julien-reference-hd.webp";
-import { createAvatarMaterial } from "./avatar-material";
 import styles from "./avatar-rotation.module.css";
 
-const fullTurnSeconds = 6;
-const modelUrl = "/models/avatar-julien-detail-hd.glb";
+const fullTurnSeconds = 12;
+const modelUrl = "/models/model.glb";
 
-export function AvatarRotation({ alt }: { alt: string }) {
+export function AvatarRotation({ alt, compact = false }: { alt: string; compact?: boolean }) {
   const stage = useRef<HTMLDivElement>(null);
   const surface = useRef<HTMLCanvasElement>(null);
 
@@ -24,20 +21,30 @@ export function AvatarRotation({ alt }: { alt: string }) {
     try {
       renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
     } catch {
-      return; // Keep the illustrated front view when WebGL is unavailable.
+      return;
     }
 
     renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, 1.65), 2));
     renderer.setClearColor(0, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.5;
 
     const scene = new THREE.Scene();
-    const camera = new THREE.OrthographicCamera(-1, 1, 2, -2, 0.1, 30);
-    camera.position.set(0, 2.45, 8);
-    camera.lookAt(0, 1.73, 0);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xaaa2c9, 2.2));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.8);
+    keyLight.position.set(2, 4, 5);
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0xdac6ff, 1.4);
+    rimLight.position.set(-3, 3, -3);
+    scene.add(rimLight);
+    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 30);
+    camera.position.set(0, 1, 6);
+    camera.lookAt(0, 0.9, 0);
 
     const figure = new THREE.Group();
     let angle = 0;
+    let mixer: THREE.AnimationMixer | undefined;
     figure.rotation.y = angle;
     scene.add(figure);
 
@@ -53,7 +60,11 @@ export function AvatarRotation({ alt }: { alt: string }) {
     }
 
     function draw(time: number) {
-      if (previous !== undefined) angle += Math.min((time - previous) / 1000, 0.05) * 2 * Math.PI / fullTurnSeconds;
+      if (previous !== undefined) {
+        const delta = Math.min((time - previous) / 1000, 0.05);
+        angle += delta * 2 * Math.PI / fullTurnSeconds;
+        mixer?.update(delta);
+      }
       previous = time;
       figure.rotation.y = angle;
       render();
@@ -71,7 +82,7 @@ export function AvatarRotation({ alt }: { alt: string }) {
       const { clientWidth: width, clientHeight: height } = element;
       if (!width || !height) return;
       const aspect = width / height;
-      const halfHeight = Math.max(1.86, 0.8 / aspect);
+      const halfHeight = Math.max(1.13, 0.9 / aspect);
       camera.left = -halfHeight * aspect;
       camera.right = halfHeight * aspect;
       camera.top = halfHeight;
@@ -106,6 +117,7 @@ export function AvatarRotation({ alt }: { alt: string }) {
     function disposeModel(model: THREE.Object3D) {
       const geometries = new Set<THREE.BufferGeometry>();
       const materials = new Set<THREE.Material>();
+      const textures = new Set<THREE.Texture>();
       model.traverse((part) => {
         if (!(part instanceof THREE.Mesh)) return;
         geometries.add(part.geometry);
@@ -114,40 +126,41 @@ export function AvatarRotation({ alt }: { alt: string }) {
       });
       geometries.forEach((geometry) => geometry.dispose());
       materials.forEach((material) => {
-        if ("map" in material && material.map instanceof THREE.Texture) material.map.dispose();
+        Object.values(material).forEach((value) => {
+          if (value instanceof THREE.Texture) textures.add(value);
+        });
         material.dispose();
       });
+      textures.forEach((texture) => texture.dispose());
     }
 
     const modelRequest = new GLTFLoader().loadAsync(modelUrl);
-    const textureRequest = new THREE.TextureLoader().loadAsync(front.src);
-    void Promise.allSettled([modelRequest, textureRequest]).then(([modelResult, textureResult]) => {
-      if (disposed || modelResult.status !== "fulfilled" || textureResult.status !== "fulfilled") {
-        if (modelResult.status === "fulfilled") disposeModel(modelResult.value.scene);
-        if (textureResult.status === "fulfilled") textureResult.value.dispose();
+    void modelRequest.then((gltf) => {
+      if (disposed) {
+        disposeModel(gltf.scene);
         return;
       }
 
-      const model = modelResult.value.scene;
-      const portraitTexture = textureResult.value;
-      portraitTexture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
-      const detailedMaterial = createAvatarMaterial(portraitTexture);
-      detailedMaterial.addEventListener("dispose", () => portraitTexture.dispose());
-      const originalMaterials = new Set<THREE.Material>();
-      model.traverse((part) => {
-        if (!(part instanceof THREE.Mesh)) return;
-        const materials = Array.isArray(part.material) ? part.material : [part.material];
-        materials.forEach((material) => originalMaterials.add(material));
-        part.material = detailedMaterial;
-      });
-      originalMaterials.forEach((material) => material.dispose());
+      const model = gltf.scene;
+      const bounds = new THREE.Box3().setFromObject(model);
+      const center = bounds.getCenter(new THREE.Vector3());
+      const size = bounds.getSize(new THREE.Vector3());
+      const scale = 1.8 / Math.max(size.y, 0.01);
+      model.scale.setScalar(scale);
+      model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
       figure.add(model);
+      if (gltf.animations.length) {
+        mixer = new THREE.AnimationMixer(model);
+        mixer.clipAction(gltf.animations[0]).play();
+      }
       loaded = true;
       if (!lost) {
         render();
         element.setAttribute("data-rendered", "");
         syncMotion();
       }
+    }).catch(() => {
+      // The visible fallback remains available if the model cannot load.
     });
 
     return () => {
@@ -161,15 +174,16 @@ export function AvatarRotation({ alt }: { alt: string }) {
       preference.removeEventListener("change", syncMotion);
       document.removeEventListener("visibilitychange", syncMotion);
 
+      mixer?.stopAllAction();
       disposeModel(figure);
       renderer.dispose();
     };
   }, []);
 
   return (
-    <div className="hero-avatar">
+    <div className={`hero-avatar${compact ? ` ${styles.compact}` : ""}`}>
       <div className={styles.stage} ref={stage} role="img" aria-label={alt}>
-        <Image src={front} alt="" className={styles.fallback} unoptimized loading="eager" />
+        <span className={styles.fallback} aria-hidden="true">JV.</span>
         <canvas aria-hidden="true" className={styles.canvas} ref={surface} />
       </div>
     </div>

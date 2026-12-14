@@ -2,17 +2,19 @@ import { portfolio } from "./portfolio";
 
 export const sections = {
   home: { href: "/", title: "Accueil", nav: "Accueil" },
-  personal: { href: "/projets-personnels/", title: "Projets personnels", nav: "Perso" },
-  training: { href: "/projets-de-cours/", title: "Projets de cours", nav: "Cours" },
+  projects: { href: "/projets/", title: "Projets", nav: "Projets" },
+  about: { href: "/a-propos/", title: "À propos", nav: "À propos" },
+  experience: { href: "/experience/", title: "Expérience", nav: "Expérience" },
   certifications: { href: "/certifications/", title: "Certifications", nav: "Certifications" },
   maths: { href: "/mathematiques/", title: "Mathématiques", nav: "Maths" },
+  information: { href: "/informations/", title: "Informations", nav: "Infos" },
 } as const;
 
 export const projects = [
-  ...portfolio.personalProjects.map((entry) => ({ entry, label: "Projet personnel", section: sections.personal })),
-  ...portfolio.trainingProjects.map((entry) => ({ entry, label: "Projet de formation", section: sections.training })),
+  ...portfolio.personalProjects.map((entry) => ({ entry, label: "Projet personnel", section: sections.projects })),
+  ...portfolio.trainingProjects.map((entry) => ({ entry, label: "Projet de cours", section: sections.projects })),
 ];
 
-export function detailHref(section: "projets" | "certifications" | "mathematiques", id: string) {
+export function detailHref(section: "projets", id: string) {
   return `/${section}/${id}/`;
 }

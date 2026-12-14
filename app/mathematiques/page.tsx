@@ -1,32 +1,35 @@
-import Link from "next/link";
 import { portfolio } from "../../content/portfolio";
-import { detailHref, sections } from "../../content/navigation";
-import { PageDeck } from "../content-deck";
-import { chunkBy, IndexScreen } from "../index-screen";
+import { sections } from "../../content/navigation";
+import { IndexScreen } from "../index-screen";
 
 export const metadata = { title: sections.maths.title };
 
+const groups = ["Bases", "Première", "Terminale"] as const;
+
 export default function Maths() {
-  const { level, topics } = portfolio.maths;
+  const { topics } = portfolio.maths;
 
   return (
     <IndexScreen title={sections.maths.title} variant="maths-index">
-      {level && <p className="math-level">Niveau global <strong>{level}</strong></p>}
-      {topics.length ? (
-        <PageDeck pages={chunkBy(topics, 3).map((group) => (
-          <ul className="details-list topics">
-            {group.map(({ id, title, description, level: topicLevel }) => (
-              <li key={id}>
-                <Link className="detail-row" href={detailHref("mathematiques", id)} aria-labelledby={`cours-${id}`}>
-                  <div><h2 id={`cours-${id}`}>{title}</h2><p>{description}</p></div>
-                  {topicLevel && <span className="status">{topicLevel}</span>}
-                  <span className="arrow" aria-hidden="true">→</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ))} />
-      ) : <p className="empty">Les sujets de maths seront ajoutés ici.</p>}
+      <p className="math-program-intro">Les {topics.length} chapitres que je souhaite travailler : consolider les bases, parcourir la spécialité maths de Première et de Terminale, puis préparer les maths utiles en informatique et en IA.</p>
+      {groups.map((group) => {
+        const chapters = topics.filter((topic) => topic.group === group);
+        return (
+          <section className="math-program-group" key={group} aria-labelledby={`niveau-${group}`}>
+            <h2 id={`niveau-${group}`}>{group} <span>{chapters.length} chapitres</span></h2>
+            <ul className="details-list topics">
+              {chapters.map(({ id, title, description }) => (
+                <li key={id}>
+                  <div className="math-summary-item">
+                    <h3>{title}</h3>
+                    <p>{description}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
     </IndexScreen>
   );
 }

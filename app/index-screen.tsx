@@ -28,9 +28,8 @@ export function ProjectList({ projects }: { projects: Project[] }) {
   if (projects.length === 0) return <p className="empty">Les projets seront ajoutés ici.</p>;
 
   return (
-    <PageDeck pages={chunkBy(projects, 2).map((group) => (
       <ul className="project-list">
-        {group.map(({ id, title, description, technologies, photos }) => (
+        {projects.map(({ id, title, description, technologies, photos }) => (
           <li key={id}>
             <Link className="project-card" href={detailHref("projets", id)} aria-labelledby={`projet-${id}`}>
               {photos?.[0] && (
@@ -48,6 +47,5 @@ export function ProjectList({ projects }: { projects: Project[] }) {
           </li>
         ))}
       </ul>
-    ))} />
   );
 }
